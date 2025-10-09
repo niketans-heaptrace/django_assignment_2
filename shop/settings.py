@@ -48,6 +48,12 @@ REST_FRAMEWORK = {
     )
 }
 
+# Pagination: default PageNumberPagination with page size 5
+REST_FRAMEWORK.update({
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 5,
+})
+
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',

@@ -1,10 +1,14 @@
 from django.shortcuts import render
 
-from rest_framework import generics, status
+from rest_framework import generics, status, permissions
 from rest_framework.response import Response
+from rest_framework.views import APIView
 from django.contrib.auth.models import User
+from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
 from .serializers import UserSerializer
+from .pagination import SmallResultsSetPagination
+
 
 # 1️⃣ Admin Creation API
 class CreateAdminView(generics.CreateAPIView):
@@ -23,9 +27,6 @@ class CustomerSignupView(generics.CreateAPIView):
 
 
 # 3️⃣ Login API
-from rest_framework.views import APIView
-from django.contrib.auth import authenticate
-
 class LoginView(APIView):
     def post(self, request):
         username = request.data.get('username')
@@ -43,18 +44,10 @@ class LoginView(APIView):
         else:
             return Response({'error': 'Invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
 
-    def get(self, request):
-        username = request.data.get('username')
-        password = request.data.get('password')
 
-        user = authenticate(username=username, password=password)
-        if user is not None:
-            refresh = RefreshToken.for_user(user)
-            return Response({
-                'refresh': str(refresh),
-                'access': str(refresh.access_token),
-                'username': user.username,
-                'is_admin': user.is_staff,
-            })
-        else:
-            return Response({'error': 'Invalid credentials'}, status=status.HTTP_401_UNAUTHORIZED)
+# 4️⃣ Paginated User List (admin only)
+class UserListView(generics.ListAPIView):
+    queryset = User.objects.all().order_by('id')
+    serializer_class = UserSerializer
+    pagination_class = SmallResultsSetPagination
+    permission_classes = [permissions.IsAdminUser]
