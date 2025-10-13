@@ -22,3 +22,16 @@ class AdminUserSerializer(serializers.Serializer):
 
     def get_type(self, obj):
         return 'admin' if obj.is_staff else 'customer'
+
+
+class AdminUserUpdateSerializer(serializers.Serializer):
+    Id = serializers.IntegerField()
+    email = serializers.EmailField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    type = serializers.ChoiceField(choices=['admin', 'customer'])
+
+    def validate_Id(self, value):
+        if not User.objects.filter(id=value).exists():
+            raise serializers.ValidationError('User with this Id does not exist')
+        return value

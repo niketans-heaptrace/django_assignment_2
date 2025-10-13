@@ -9,6 +9,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from .serializers import UserSerializer
 from .pagination import SmallResultsSetPagination
 from .serializers import AdminUserSerializer
+from .serializers import AdminUserUpdateSerializer
 
 # 1️⃣ Admin Creation API
 class CreateAdminView(generics.CreateAPIView):
@@ -81,3 +82,23 @@ class AdminUserListView(APIView):
         page = paginator.paginate_queryset(qs, request)
         ser = AdminUserSerializer(page, many=True)
         return paginator.get_paginated_response({'Count': qs.count(), 'users': ser.data})
+
+
+class AdminUserUpdateView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def put(self, request):
+        serializer = AdminUserUpdateSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        data = serializer.validated_data
+        user = User.objects.get(id=data['Id'])
+        user.email = data['email']
+        user.first_name = data['first_name']
+        user.last_name = data['last_name']
+        user.is_staff = True if data['type'] == 'admin' else False
+        user.save()
+
+        out_ser = AdminUserSerializer(user)
+        return Response(out_ser.data)

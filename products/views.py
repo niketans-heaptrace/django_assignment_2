@@ -79,3 +79,18 @@ class CustomerProductsView(APIView):
             'product_count': items.count(),
             'Products': out_ser.data,
         })
+
+
+class CustomerProductDeleteView(APIView):
+    # Admin-only: delete a single OrderItem (product snapshot) for a given customer
+    permission_classes = [permissions.IsAdminUser]
+
+    def delete(self, request, customer_id, product_id):
+        # find the order item that belongs to an order for this customer
+        try:
+            item = OrderItem.objects.get(id=product_id, order__customer_id=customer_id)
+        except OrderItem.DoesNotExist:
+            return Response({'detail': 'Product not found for this customer'}, status=status.HTTP_404_NOT_FOUND)
+
+        item.delete()
+        return Response({'Customer_id': customer_id, 'message': 'Products successfully deleted for customer'})
