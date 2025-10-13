@@ -8,7 +8,7 @@ from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken
 from .serializers import UserSerializer
 from .pagination import SmallResultsSetPagination
-
+from .serializers import AdminUserSerializer
 
 # 1️⃣ Admin Creation API
 class CreateAdminView(generics.CreateAPIView):
@@ -51,3 +51,33 @@ class UserListView(generics.ListAPIView):
     serializer_class = UserSerializer
     pagination_class = SmallResultsSetPagination
     permission_classes = [permissions.IsAdminUser]
+
+
+class AdminUserListView(APIView):
+    permission_classes = [permissions.IsAdminUser]
+
+    def get(self, request):
+        qs = User.objects.all().order_by('id')
+
+        # filters
+        user_type = request.query_params.get('type')  # expected 'admin' or 'customer'
+        email = request.query_params.get('email')
+        name = request.query_params.get('name')
+
+        if user_type:
+            if user_type.lower() == 'admin':
+                qs = qs.filter(is_staff=True)
+            elif user_type.lower() == 'customer':
+                qs = qs.filter(is_staff=False)
+
+        if email:
+            qs = qs.filter(email__icontains=email)
+
+        if name:
+            qs = qs.filter(first_name__icontains=name) | qs.filter(last_name__icontains=name)
+
+        # pagination
+        paginator = SmallResultsSetPagination()
+        page = paginator.paginate_queryset(qs, request)
+        ser = AdminUserSerializer(page, many=True)
+        return paginator.get_paginated_response({'Count': qs.count(), 'users': ser.data})

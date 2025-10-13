@@ -11,3 +11,14 @@ class UserSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data['password'] = make_password(validated_data['password'])
         return super(UserSerializer, self).create(validated_data)
+
+
+class AdminUserSerializer(serializers.Serializer):
+    Id = serializers.IntegerField(source='id')
+    email = serializers.EmailField()
+    first_name = serializers.CharField()
+    last_name = serializers.CharField()
+    type = serializers.SerializerMethodField()
+
+    def get_type(self, obj):
+        return 'admin' if obj.is_staff else 'customer'

@@ -60,3 +60,22 @@ class ProductOrderView(APIView):
         }
 
         return Response(out, status=status.HTTP_201_CREATED)
+
+
+class CustomerProductsView(APIView):
+    # Admins or the customer themself can view customer products
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, customer_id):
+        # allow only admin or the same customer id
+        if not request.user.is_staff and request.user.id != customer_id:
+            return Response({'detail': 'Not authorized'}, status=status.HTTP_403_FORBIDDEN)
+
+        orders = Order.objects.filter(customer_id=customer_id)
+        items = OrderItem.objects.filter(order__in=orders)
+        out_ser = OrderItemSerializer(items, many=True)
+        return Response({
+            'customer_id': customer_id,
+            'product_count': items.count(),
+            'Products': out_ser.data,
+        })
